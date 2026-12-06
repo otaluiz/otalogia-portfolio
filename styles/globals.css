@@ -11,7 +11,7 @@
   --color-obsidian: #070607;
   --color-chalk: #ffffff;
 
-  --font-display: 'Bebas Neue', 'Space Grotesk', -apple-system, sans-serif;
+  --font-display: 'Bebas Neue', -apple-system, sans-serif;
   --font-body: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
 
   --radius-cards: 40px;
@@ -521,7 +521,7 @@ button.btn-dark:hover {
 
 .lab-step-btn.active {
   background: var(--color-ember);
-  color: #f4f1fa;
+  color: #070607;
   border-color: var(--color-ember);
   font-weight: 600;
 }
@@ -819,7 +819,10 @@ button.btn-dark:hover {
 .contact-caldera, .contact-title-huge { color: #070607; }
 .contact-caldera [class*="text-[#f4f1fa]"] { color: #070607; }
 @media (max-width: 1023px) {
-  .caldera-nav .nimbus-items, .caldera-nav .nimbus-drop, .caldera-nav .nimbus-water { display: none; }
+  .caldera-nav.nimbus-nav .nimbus-items,
+  .caldera-nav.nimbus-nav[data-gl] .nimbus-drop,
+  .caldera-nav.nimbus-nav .nimbus-drop,
+  .caldera-nav.nimbus-nav .nimbus-water { display: none; }
   .caldera-menu-btn { display: block; min-height: 44px; }
   #mobile-nav { max-width: var(--page-max-width); margin-inline: auto; backdrop-filter: blur(16px); }
 }
@@ -990,4 +993,18 @@ body { overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) {
   .entry-preloader { transition: none; }
   .entry-preloader__bar span { animation: none; }
+}
+
+.halftone-text-root[data-ready="true"] .halftone-text-label { visibility: hidden; opacity: 0; }
+.halftone-text-root:not([data-ready="true"]) .halftone-text-label { visibility: visible; opacity: 1; }
+@media (max-width: 680px) {
+  .halftone-text-root .halftone-text-label { visibility: visible !important; opacity: 1 !important; }
+}
+
+.atelier-details--in { animation: atelierDetailsIn .3s ease both; }
+@keyframes atelierDetailsIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: none; } }
+.animate-nav-in { animation: navIn .18s ease-out both; }
+@keyframes navIn { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .atelier-details--in, .animate-nav-in { animation: none; }
 }

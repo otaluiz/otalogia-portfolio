@@ -75,7 +75,7 @@ test('indicators count up and finish at the published values', async ({ page }) 
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await expect(page.locator('.stat-number')).toHaveText(['100%', '04', '24/7', '01'])
   expect(await page.locator('.stat-row-caldera').evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgba(0, 0, 0, 0)')
-  expect(await page.locator('.stat-card-caldera').first().evaluate(el => getComputedStyle(el).backdropFilter)).toContain('blur')
+  expect(await page.locator('.stat-card-caldera').first().evaluate(el => getComputedStyle(el).backgroundColor)).toBe('rgb(28, 23, 20)')
 })
 
 test('process precedes the laboratory and sections remain separated while scrolling', async ({ page }) => {

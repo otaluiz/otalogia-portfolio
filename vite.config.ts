@@ -11,11 +11,11 @@ export default defineConfig({
     },
   },
   build: {
+    target: 'es2020',
     rollupOptions: {
       output: {
         manualChunks: {
           three: ['three'],
-          motion: ['framer-motion'],
           scroll: ['gsap', 'lenis'],
         },
       },

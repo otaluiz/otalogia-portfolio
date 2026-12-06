@@ -355,7 +355,7 @@ function PostProcessing({ surface, children, strength, active }: PostProcessingP
         useRef<THREE.Mesh<THREE.PlaneGeometry, InstanceType<typeof LensBlurMaterial>>>(null)
     const bounds = useRef({ width: 0, height: 0 })
     const motion = useRef({ previousZ: null as number | null, strength: 0 })
-    const fbo = useFBO(1, 1, { samples: 4 })
+    const fbo = useFBO(1, 1, { samples: 2 })
 
     useLayoutEffect(() => {
         const target = surface.current

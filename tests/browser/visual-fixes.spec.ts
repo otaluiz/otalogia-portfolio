@@ -32,6 +32,7 @@ test('Atelier gallery keeps every description and link accessible without WebGL'
     ['Pulso — Gestão de Manutenção', 'https://crm-manut.vercel.app/analises'],
     ['Shape MT', 'https://shapemt.vercel.app/'],
     ['Hora da Chipa', 'https://horadachipa.com.br/'],
+    ['Fássil Jóias', 'https://fassiljoias.com.br/'],
   ]
   for (const width of [1440, 390, 360]) {
     await page.setViewportSize({ width, height: 900 })
@@ -39,7 +40,7 @@ test('Atelier gallery keeps every description and link accessible without WebGL'
       await page.locator('.atelier-index').getByRole('button', { name: new RegExp(`${title}$`) }).click()
       await expect(page.locator('.atelier-selection h3')).toHaveText(title)
       await expect(page.locator('.atelier-selection p')).not.toBeEmpty()
-      await expect(page.getByRole('link', { name: 'Explorar projeto' })).toHaveAttribute('href', url)
+      await expect(page.locator('.atelier-selection').getByRole('link', { name: 'Explorar projeto' })).toHaveAttribute('href', url)
       expect(await page.locator('.atelier-fallback').evaluate(img => (img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
       const layout = await page.locator('.atelier-view').evaluate(el => {
         const media = el.querySelector('.atelier-stage')!.getBoundingClientRect()
@@ -60,22 +61,24 @@ test('laboratory uses the open section and readable secondary text', async ({ pa
   expect(await page.locator('.stat-desc').first().evaluate(el => getComputedStyle(el).color)).toBe('rgb(238, 234, 245)')
 })
 
-test('three Instagram video projects use original covers and play locally on selection', async ({ page }) => {
+test('five video projects use original covers and play locally on selection', async ({ page }) => {
   test.setTimeout(60000)
   await page.emulateMedia({ reducedMotion: 'reduce' })
   const requestedVideos: string[] = []
   page.on('request', request => { if (request.url().includes('/videos/projects/')) requestedVideos.push(request.url()) })
-  await expect(page.locator('.atelier-index button')).toHaveCount(8)
-  const reels = [
-    ['Soled Cuiabá — Campanha em vídeo', 'Db4Jz4Jg20H'],
-    ['Shape MT — Edição de Reel', 'DdJYirDqJOc'],
-    ['Edição dinâmica — Motion e sound design', 'DeJ6i5ACMsm'],
+  await expect(page.locator('.atelier-index button')).toHaveCount(11)
+  const reels: [string, string, string, string][] = [
+    ['Soled Cuiabá — Campanha em vídeo', '/images/projects/reel-Db4Jz4Jg20H.jpg', '/videos/projects/Db4Jz4Jg20H.mp4', 'https://www.instagram.com/reel/Db4Jz4Jg20H/'],
+    ['Shape MT — Edição de Reel', '/images/projects/reel-DdJYirDqJOc.jpg', '/videos/projects/DdJYirDqJOc.mp4', 'https://www.instagram.com/reel/DdJYirDqJOc/'],
+    ['Edição dinâmica — Motion e sound design', '/images/projects/reel-DeJ6i5ACMsm.jpg', '/videos/projects/DeJ6i5ACMsm.mp4', 'https://www.instagram.com/reel/DeJ6i5ACMsm/'],
+    ['Brasa Fish — Belezas do Lago', '/images/projects/reel-brasa-fish-belezas-do-lago.webp', '/videos/projects/brasa-fish-belezas-do-lago.mp4', 'https://www.instagram.com/brasafish.mt/'],
+    ['Brasa Fish — Papo de Bordo (EP 01)', '/images/projects/reel-brasa-fish-papo-de-bordo-ep01.webp', '/videos/projects/brasa-fish-papo-de-bordo-ep01.mp4', 'https://www.instagram.com/brasafish.mt/'],
   ]
-  for (const [title, code] of reels) {
+  for (const [title, poster, videoSrc, externalUrl] of reels) {
     const priorRequests = requestedVideos.length
-    await page.locator('.atelier-index').getByRole('button', { name: new RegExp(`${title}$`) }).click()
+    await page.locator('.atelier-index').getByRole('button', { name: new RegExp(`${title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`) }).click()
     await expect(page.locator('.atelier-selection h3')).toHaveText(title)
-    await expect(page.getByRole('link', { name: 'Ver publicação no Instagram' })).toHaveAttribute('href', `https://www.instagram.com/reel/${code}/`)
+    await expect(page.locator('.atelier-selection a')).toHaveAttribute('href', externalUrl)
     const layout = await page.locator('.atelier-view').evaluate(el => {
       const media = el.querySelector('.atelier-stage')!.getBoundingClientRect()
       const description = el.querySelector('.atelier-details')!.getBoundingClientRect()
@@ -83,9 +86,9 @@ test('three Instagram video projects use original covers and play locally on sel
     })
     expect(layout).toBe(true)
     const player = page.locator('.atelier-video')
-    await expect(player).toHaveAttribute('poster', `/images/projects/reel-${code}.jpg`)
+    await expect(player).toHaveAttribute('poster', poster)
     await expect(player).toHaveAttribute('preload', 'none')
-    await expect(player.locator('source')).toHaveAttribute('src', `/videos/projects/${code}.mp4`)
+    await expect(player.locator('source')).toHaveAttribute('src', videoSrc)
     expect(requestedVideos.length).toBe(priorRequests)
     await player.evaluate(async el => { const video = el as HTMLVideoElement; video.muted = true; await video.play() })
     await expect.poll(() => player.evaluate(el => (el as HTMLVideoElement).currentTime), { timeout: 15000 }).toBeGreaterThan(0)

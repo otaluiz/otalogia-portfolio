@@ -1,20 +1,19 @@
-import { lazy, Suspense, useRef, useState } from 'react'
-import { AnimatePresence, motion, MotionConfig, useReducedMotion } from 'framer-motion'
-import { Button } from '@/components/ui/button'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { usePageMotion } from '@/lib/use-motion'
+import { useReducedMotion } from '@/hooks/use-reduced-motion'
 import type { StationId } from '@/lib/machine-scene'
-import BackgroundShader from '@/components/ui/background-shader'
 import HalftoneText from '@/components/ui/halftone-text'
-import GlassFolder, { type FolderFile, type ArtPreset } from '@/components/ui/glass-folder-cards'
+import type { FolderFile, ArtPreset } from '@/components/ui/glass-folder-cards'
 import ProjectGallery from '@/components/ui/project-gallery'
-import EntryPreloader from '@/components/ui/entry-preloader'
 import PixelPortrait from '@/components/ui/pixel-portrait'
 import CursorEdgeGlowButton from '@/components/ui/cursor-edge-glow-button'
 import LiquidNavbar from '@/components/ui/liquid-glass-navbar'
 import AtelierEffects from '@/components/ui/atelier-effects'
 
+const BackgroundShader = lazy(() => import('@/components/ui/background-shader'))
 const WaveGrid = lazy(() => import('@/components/ui/wave-grid'))
 const Factory = lazy(() => import('@/components/ui/agentic-factory-3d'))
+const GlassFolder = lazy(() => import('@/components/ui/glass-folder-cards'))
 
 const instagram = 'https://www.instagram.com/otalogia/'
 const whatsappUrl = 'https://wa.me/5565992791582?text=Ol%C3%A1!%20Vim%20pelo%20site%20da%20Otalogia.'
@@ -90,152 +89,116 @@ const steps: { id: StationId; name: string; desc: string }[] = [
   { id: 'cashdesk', name: 'Acompanhar resultados', desc: 'Definir indicadores, observar o uso e ajustar a solução ao longo do tempo.' },
 ]
 
-function ServiceVisual({ kind }: { kind: string }) {
-  return (
-    <div className={`service-visual ${kind}`} aria-hidden="true">
-      {kind === 'system' ? (
-        <>
-          <span className="visual-caption">FLUXO / CONECTADO</span>
-          <div className="flow-nodes">
-            <i>FORM</i>
-            <b>→</b>
-            <i>API</i>
-            <b>→</b>
-            <i>CRM</i>
-          </div>
-          <div className="code-lines">
-            <span>entrada.recebida</span>
-            <span>processo.organizado</span>
-            <strong>próxima ação →</strong>
-          </div>
-        </>
-      ) : kind === 'data' ? (
-        <>
-          <span className="visual-caption">DADOS / PERSPECTIVAS</span>
-          <div className="mini-bars">
-            {[28, 45, 38, 65, 57, 88, 74, 96].map((v, i) => (
-              <i key={i} style={{ height: v + '%' }} />
-            ))}
-          </div>
-        </>
-      ) : kind === 'ai' ? (
-        <>
-          <span className="visual-caption">CONTEXTO / INTELIGÊNCIA</span>
-          <div className="ai-symbol">✳</div>
-          <div className="ai-prompt">
-            Como posso simplificar este processo? <span>↗</span>
-          </div>
-        </>
-      ) : (
-        <>
-          <span className="visual-caption">CONTEÚDO / EM MOVIMENTO</span>
-          <div className="play-symbol">▶</div>
-          <div className="timeline">
-            <i />
-            <i />
-            <i />
-          </div>
-          <span className="timecode">IDEIA → ROTEIRO → EDIÇÃO</span>
-        </>
-      )}
-    </div>
-  )
-}
-
 export default function App() {
   const root = useRef<HTMLDivElement>(null)
   usePageMotion(root)
   const reduced = useReducedMotion()
   const [menu, setMenu] = useState(false)
-  const [service, setService] = useState(0)
   const [station, setStation] = useState<StationId>('cabinet')
   const [ready, setReady] = useState(false)
+  const [showShader, setShowShader] = useState(false)
   const current = steps.find((s) => s.id === station)!
 
+  useEffect(() => {
+    if (reduced || window.innerWidth < 769) return
+    let active = true
+    const onInteract = () => {
+      window.removeEventListener('pointermove', onInteract)
+      window.removeEventListener('scroll', onInteract)
+      if (active) setShowShader(true)
+    }
+    window.addEventListener('pointermove', onInteract, { passive: true, once: true })
+    window.addEventListener('scroll', onInteract, { passive: true, once: true })
+    return () => {
+      active = false
+      window.removeEventListener('pointermove', onInteract)
+      window.removeEventListener('scroll', onInteract)
+    }
+  }, [reduced])
+
   return (
-    <MotionConfig reducedMotion="user">
-      <EntryPreloader />
-      <div ref={root} className="otalogia-page min-h-screen relative pb-12">
-        {/* Global Grain Gradient Background Shader */}
-        <BackgroundShader />
+    <div ref={root} className="otalogia-page min-h-screen relative pb-12">
+      {/* Global Grain Gradient Background Shader (CSS gradient immediate; WebGL shader lazy on desktop idle) */}
+      <div className="otalogia-grain" aria-hidden="true" />
+      {showShader && !reduced && (
+        <Suspense fallback={null}>
+          <BackgroundShader />
+        </Suspense>
+      )}
 
-        <a className="skip-link" href="#conteudo">
-          Pular para o conteúdo
-        </a>
-        <div className="scroll-line" aria-hidden="true" />
+      <a className="skip-link" href="#conteudo">
+        Pular para o conteúdo
+      </a>
+      <div className="scroll-line" aria-hidden="true" />
 
-        {/* One liquid glass surface contains the brand, links and actions. */}
-        <header className="caldera-nav-wrapper">
-            <LiquidNavbar
-              className="caldera-nav"
-              tone="dark"
-              compact={false}
-              leading={<a href="#inicio" className="caldera-logo" aria-label="Otalogia início">OTALOGIA</a>}
-              trailing={<div className="caldera-nav-actions flex items-center gap-3">
-                <CursorEdgeGlowButton href="#contato" variant="ember" size="sm">
-                  Vamos conversar ↗
-                </CursorEdgeGlowButton>
-                <button
-                  className="caldera-menu-btn"
-                  aria-expanded={menu}
-                  aria-controls="mobile-nav"
-                  onClick={() => setMenu(!menu)}
-                >
-                  {menu ? 'Fechar −' : 'Menu +'}
-                </button>
-              </div>}
-              items={[
-                { label: 'Soluções', href: '#solucoes' },
-                { label: 'Processo', href: '#processo' },
-                { label: 'Laboratório', href: '#laboratorio' },
-                { label: 'Projetos', href: '#projetos' },
-                { label: 'Sobre', href: '#sobre' },
-              ]}
-            />
-
-          <AnimatePresence>
-            {menu && (
-              <motion.nav
-                id="mobile-nav"
-                className="mt-3 bg-[#101018]/95 border border-white/10 rounded-[32px] p-6 flex flex-col gap-3 lg:hidden"
-                initial={{ opacity: 0, y: -10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
+      {/* One liquid glass surface contains the brand, links and actions. */}
+      <header className="caldera-nav-wrapper">
+        <LiquidNavbar
+          className="caldera-nav"
+          tone="dark"
+          compact={false}
+          leading={<a href="#inicio" className="caldera-logo" aria-label="Otalogia início">OTALOGIA</a>}
+          trailing={
+            <div className="caldera-nav-actions flex items-center gap-3">
+              <CursorEdgeGlowButton href="#contato" variant="ember" size="sm">
+                Vamos conversar ↗
+              </CursorEdgeGlowButton>
+              <button
+                className="caldera-menu-btn"
+                aria-expanded={menu}
+                aria-controls="mobile-nav"
+                onClick={() => setMenu(!menu)}
               >
-                {[
-                  ['Soluções', '#solucoes'],
-                  ['Processo', '#processo'],
-                  ['Laboratório', '#laboratorio'],
-                  ['Projetos', '#projetos'],
-                  ['Sobre', '#sobre'],
-                  ['Contato', '#contato'],
-                ].map(([t, h]) => (
-                  <a
-                    key={h}
-                    href={h}
-                    className="text-[18px] font-medium py-2 px-3 rounded-[800px] hover:bg-[#070607]/5"
-                    onClick={() => setMenu(false)}
-                  >
-                    {t} ↗
-                  </a>
-                ))}
-              </motion.nav>
-            )}
-          </AnimatePresence>
-        </header>
+                {menu ? 'Fechar −' : 'Menu +'}
+              </button>
+            </div>
+          }
+          items={[
+            { label: 'Soluções', href: '#solucoes' },
+            { label: 'Processo', href: '#processo' },
+            { label: 'Laboratório', href: '#laboratorio' },
+            { label: 'Projetos', href: '#projetos' },
+            { label: 'Sobre', href: '#sobre' },
+          ]}
+        />
 
-        <AtelierEffects>
+        {menu && (
+          <nav
+            id="mobile-nav"
+            aria-label="Navegação móvel"
+            className="mt-3 bg-[#101018]/95 border border-white/10 rounded-[32px] p-6 flex flex-col gap-3 lg:hidden animate-nav-in"
+          >
+            {[
+              ['Soluções', '#solucoes'],
+              ['Processo', '#processo'],
+              ['Laboratório', '#laboratorio'],
+              ['Projetos', '#projetos'],
+              ['Sobre', '#sobre'],
+              ['Contato', '#contato'],
+            ].map(([t, h]) => (
+              <a
+                key={h}
+                href={h}
+                className="text-[18px] font-medium py-2 px-3 rounded-[800px] hover:bg-[#070607]/5"
+                onClick={() => setMenu(false)}
+              >
+                {t} ↗
+              </a>
+            ))}
+          </nav>
+        )}
+      </header>
+
+      <AtelierEffects>
         <main id="conteudo" tabIndex={-1} className="caldera-container">
-          {/* Caldera Unified Hero Section: 3D Wave Grid occupies the entire background */}
+          {/* Caldera Unified Hero Section: Wave Grid occupies the entire background */}
           <section id="inicio" className="hero-caldera-single">
-            {/* 3D Wave Grid background */}
             <div className="hero-wave-backdrop" aria-hidden="true">
               <Suspense fallback={<div className="w-full h-full bg-[#101018]/95" />}>
                 <WaveGrid colorBase="#171126" colorHigh="#fc5000" />
               </Suspense>
             </div>
 
-            {/* Editorial Content directly over the 3D wave grid */}
             <div className="hero-single-content">
               <div>
                 <span className="hero-reveal text-[13px] font-mono tracking-widest text-[#f4f1fa]/70 uppercase font-medium">
@@ -279,23 +242,17 @@ export default function App() {
                 </p>
 
                 <div className="flex flex-wrap items-center gap-4 mt-8 hero-reveal">
-                  <motion.div
-                    whileHover={reduced ? {} : { scale: 1.03 }}
-                    whileTap={{ scale: 0.98 }}
-                  >
+                  <div className="transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98] motion-reduce:transform-none">
                     <CursorEdgeGlowButton href="#solucoes" variant="ember" size="lg">
                       Encontre sua solução ↗
                     </CursorEdgeGlowButton>
-                  </motion.div>
+                  </div>
 
-                  <motion.div
-                    whileHover={reduced ? {} : { scale: 1.03 }}
-                    whileTap={{ scale: 0.98 }}
-                  >
+                  <div className="transition-transform duration-200 hover:scale-[1.03] active:scale-[0.98] motion-reduce:transform-none">
                     <CursorEdgeGlowButton href="#projetos" variant="secondary" size="lg">
                       Explorar projetos ↓
                     </CursorEdgeGlowButton>
-                  </motion.div>
+                  </div>
                 </div>
               </div>
             </div>
@@ -305,25 +262,25 @@ export default function App() {
           <section className="stat-row-caldera" aria-label="Indicadores da operação">
             <div className="stat-card-caldera">
               <span className="stat-label">Construção</span>
-              <div className="stat-number" aria-label="100 por cento"><span aria-hidden="true" data-count-to="100" data-count-suffix="%">100%</span></div>
+              <div className="stat-number" role="img" aria-label="100 por cento"><span aria-hidden="true" data-count-to="100" data-count-suffix="%">100%</span></div>
               <p className="stat-desc">Sistemas e fluxos construídos sob medida para a sua rotina.</p>
             </div>
 
             <div className="stat-card-caldera limestone">
               <span className="stat-label">Pilares</span>
-              <div className="stat-number" aria-label="4 pilares"><span aria-hidden="true" data-count-to="4" data-count-pad="2">04</span></div>
+              <div className="stat-number" role="img" aria-label="4 pilares"><span aria-hidden="true" data-count-to="4" data-count-pad="2">04</span></div>
               <p className="stat-desc">Sistemas, Business Intelligence, IA aplicada e Conteúdo.</p>
             </div>
 
             <div className="stat-card-caldera">
               <span className="stat-label">Disponibilidade</span>
-              <div className="stat-number" aria-label="24 horas por dia, 7 dias por semana"><span aria-hidden="true" data-count-to="24" data-count-suffix="/">24/</span><span aria-hidden="true" data-count-to="7">7</span></div>
+              <div className="stat-number" role="img" aria-label="24 horas por dia, 7 dias por semana"><span aria-hidden="true" data-count-to="24" data-count-suffix="/">24/</span><span aria-hidden="true" data-count-to="7">7</span></div>
               <p className="stat-desc">Automações ativas conectando CRM, APIs e banco de dados.</p>
             </div>
 
             <div className="stat-card-caldera limestone">
               <span className="stat-label">Propósito</span>
-              <div className="stat-number" aria-label="1 propósito"><span aria-hidden="true" data-count-to="1" data-count-pad="2">01</span></div>
+              <div className="stat-number" role="img" aria-label="1 propósito"><span aria-hidden="true" data-count-to="1" data-count-pad="2">01</span></div>
               <p className="stat-desc">Da complexidade operacional à clareza e controle do negócio.</p>
             </div>
           </section>
@@ -355,7 +312,7 @@ export default function App() {
                       <span className="text-[12px] font-mono tracking-wider text-[#f4f1fa]/60 uppercase font-semibold">
                         {s.tag}
                       </span>
-                      <span className="font-display text-[28px] text-[#fc5000]">{s.n}</span>
+                      <span className="font-display text-[28px] text-[#ff7338]">{s.n}</span>
                     </div>
                     <h3>{s.name}</h3>
                     <p className="text-[15px] text-[#f4f1fa]/80 leading-relaxed">{s.desc}</p>
@@ -363,18 +320,20 @@ export default function App() {
 
                   {/* Interactive Frosted Glass Folder */}
                   <div className="my-6 flex flex-col items-center justify-center overflow-visible">
-                    <GlassFolder
-                      label="Serviços"
-                      meta={`${s.n} · ${s.name}`}
-                      tone="dark"
-                      art={s.folderArt}
-                      seed={i * 97 + 13}
-                      width={290}
-                      files={s.folderFiles}
-                      action="none"
-                      appearDelay={i * 120}
-                    />
-                    <span className="text-[11px] font-mono tracking-wider text-[#f4f1fa]/50 uppercase mt-2 select-none">
+                    <Suspense fallback={<div style={{ width: 290, height: 380 }} />}>
+                      <GlassFolder
+                        label="Serviços"
+                        meta={`${s.n} · ${s.name}`}
+                        tone="dark"
+                        art={s.folderArt}
+                        seed={i * 97 + 13}
+                        width={290}
+                        files={s.folderFiles}
+                        action="none"
+                        appearDelay={i * 120}
+                      />
+                    </Suspense>
+                    <span className="text-[11px] font-mono tracking-wider text-[#f4f1fa]/75 uppercase mt-2 select-none">
                       Clique na pasta para abrir os temas ↗
                     </span>
                   </div>
@@ -422,20 +381,20 @@ export default function App() {
               </p>
             </div>
 
-            <div className="flex items-center gap-2 font-mono text-[12px] mt-6 mb-4 flex-wrap text-white/70">
+            <div className="flex items-center gap-2 font-mono text-[12px] mt-6 mb-4 flex-wrap text-white/80">
               <span className="px-3 py-1 border border-white/15 rounded-[800px] bg-white/5 font-semibold">01 DADOS</span>
-              <span className="text-[#fc5000]">→</span>
+              <span className="text-[#ff8547]" aria-hidden="true">→</span>
               <span className="px-3 py-1 border border-white/15 rounded-[800px] bg-white/5 font-semibold">
                 02 IA APLICADA
               </span>
-              <span className="text-[#fc5000]">→</span>
+              <span className="text-[#ff8547]" aria-hidden="true">→</span>
               <span className="px-3 py-1 border border-white/15 rounded-[800px] bg-white/5 font-semibold">03 SISTEMAS</span>
-              <span className="text-[#fc5000]">→</span>
+              <span className="text-[#ff8547]" aria-hidden="true">→</span>
               <span className="px-3 py-1 border border-white/15 rounded-[800px] bg-white/5 font-semibold">
                 04 INTEGRAÇÕES & AUTOMAÇÃO
               </span>
-              <span className="text-[#fc5000]">→</span>
-              <span className="px-3 py-1 border border-[#fc5000] text-[#fc5000] rounded-[800px] bg-[#fc5000]/10 font-semibold">
+              <span className="text-[#ff8547]" aria-hidden="true">→</span>
+              <span className="px-3 py-1 border border-[#ff8547] text-[#ff8547] rounded-[800px] bg-[#fc5000]/10 font-semibold">
                 05 RESULTADOS
               </span>
             </div>
@@ -461,7 +420,7 @@ export default function App() {
                 fallback={
                   <div className="min-h-[540px] flex flex-col items-center justify-center p-8 text-center">
                     <div className="w-8 h-8 border-2 border-[#fc5000] border-t-transparent rounded-full animate-spin mb-4" />
-                    <p className="font-mono text-[13px] text-white/70 uppercase tracking-wider">
+                    <p className="font-mono text-[13px] text-white/80 uppercase tracking-wider">
                       Carregando laboratório 3D interativo…
                     </p>
                   </div>
@@ -475,7 +434,6 @@ export default function App() {
               <strong className="text-[18px] text-white">{current.name}</strong>
               <p className="text-[14px] text-white/80 mt-1">{current.desc}</p>
             </div>
-
           </section>
 
           <ProjectGallery />
@@ -483,19 +441,22 @@ export default function App() {
           {/* About Section (Otalogia Brand & Background) */}
           <section id="sobre" className="about-caldera">
             <PixelPortrait>
-              <img
-                className="about-portrait"
-                src="/images/otalogia-portrait.jpg"
-                alt="Retrato do fundador da Otalogia, sorrindo diante de um fundo laranja"
-                width={960}
-                height={1280}
-                loading="lazy"
-                decoding="async"
-              />
-              <span className="text-[12px] font-mono tracking-widest text-white/80 uppercase font-medium">
+              <picture>
+                <source srcSet="/images/otalogia-portrait.webp" type="image/webp" />
+                <img
+                  className="about-portrait"
+                  src="/images/otalogia-portrait.jpg"
+                  alt="Retrato do fundador da Otalogia, sorrindo diante de um fundo laranja"
+                  width={720}
+                  height={960}
+                  loading="lazy"
+                  decoding="async"
+                />
+              </picture>
+              <span className="text-[12px] font-mono tracking-widest text-white/85 uppercase font-medium">
                 ENGENHARIA & IA
               </span>
-              <p className="text-[15px] text-white/90">
+              <p className="text-[15px] text-white/95">
                 A tecnologia só faz sentido quando resolve um problema real para quem opera o negócio.
               </p>
             </PixelPortrait>
@@ -535,7 +496,7 @@ export default function App() {
                 <div className="dotted-divider" />
                 <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
                   <a
-                    className="font-medium text-[#fc5000] hover:underline inline-flex items-center gap-2 text-[15px]"
+                    className="font-medium text-[#ff8547] hover:underline inline-flex items-center gap-2 text-[15px] min-h-[44px]"
                     href={instagram}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -543,7 +504,7 @@ export default function App() {
                     Instagram @otalogia ↗
                   </a>
                   <a
-                    className="font-medium text-[#f4f1fa] hover:underline inline-flex items-center gap-2 text-[15px]"
+                    className="font-medium text-[#f4f1fa] hover:underline inline-flex items-center gap-2 text-[15px] min-h-[44px]"
                     href={whatsappUrl}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -605,7 +566,7 @@ export default function App() {
                   rel="noopener noreferrer"
                   variant="secondary"
                   size="lg"
-                  className="font-semibold text-[#f4f1fa]"
+                  className="font-semibold"
                 >
                   Instagram @otalogia ↗
                 </CursorEdgeGlowButton>
@@ -615,10 +576,10 @@ export default function App() {
 
           {/* Caldera Pill Footer */}
           <footer className="caldera-footer-pill flex-wrap gap-4">
-            <a href="#inicio" className="caldera-logo text-[24px]">
+            <a href="#inicio" className="caldera-logo text-[24px] min-h-[44px] inline-flex items-center">
               OTALOGIA<span>↗</span>
             </a>
-            <span className="text-[13px] text-[#f4f1fa]/75">
+            <span className="text-[13px] text-[#f4f1fa]/80">
               © {new Date().getFullYear()} · Tecnologia aplicada ao seu negócio.
             </span>
             <div className="flex items-center gap-4 text-[13px] flex-wrap">
@@ -626,29 +587,27 @@ export default function App() {
                 href={whatsappUrl}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-medium hover:text-[#fc5000] text-[#f4f1fa]"
+                className="font-medium hover:text-[#fc5000] text-[#f4f1fa] min-h-[44px] inline-flex items-center"
               >
                 WhatsApp ↗
               </a>
-              <span className="opacity-30">·</span>
+              <span className="opacity-30" aria-hidden="true">·</span>
               <a
                 href={instagram}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="font-medium hover:text-[#fc5000] text-[#f4f1fa]"
+                className="font-medium hover:text-[#fc5000] text-[#f4f1fa] min-h-[44px] inline-flex items-center"
               >
                 @otalogia ↗
               </a>
-              <span className="opacity-30">·</span>
-              <a href="#inicio" className="font-medium hover:text-[#fc5000] text-[#f4f1fa]">
+              <span className="opacity-30" aria-hidden="true">·</span>
+              <a href="#inicio" className="font-medium hover:text-[#fc5000] text-[#f4f1fa] min-h-[44px] inline-flex items-center">
                 Voltar ao topo ↑
               </a>
             </div>
           </footer>
         </main>
-        </AtelierEffects>
-      </div>
-    </MotionConfig>
+      </AtelierEffects>
+    </div>
   )
 }
-

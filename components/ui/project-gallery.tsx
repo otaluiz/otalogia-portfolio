@@ -1,6 +1,6 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
-import { AnimatePresence, motion, useReducedMotion } from 'framer-motion'
 import { projects } from '@/lib/projects'
+import { useReducedMotion } from '@/hooks/use-reduced-motion'
 import { useAtelierWebgl } from './atelier-effects'
 
 const AtelierGallery = lazy(async () => {
@@ -44,7 +44,7 @@ export default function ProjectGallery() {
   const selectedIndex = (active ?? 0) % projects.length
   const current = projects[selectedIndex]
   const showingVideo = active !== null && Boolean(current.video)
-  const fallback = <img className="atelier-fallback" src={current.cover} alt={current.coverAlt} width={current.coverWidth} height={current.coverHeight} />
+  const fallback = <img className="atelier-fallback" src={current.cover} alt={current.coverAlt} width={current.coverWidth} height={current.coverHeight} loading="lazy" decoding="async" />
   return (
     <section ref={root} id="projetos" className="atelier-projects" aria-labelledby="projects-title">
       <header className="atelier-heading">
@@ -55,7 +55,7 @@ export default function ProjectGallery() {
       <div className="atelier-stage">
         <div className={`atelier-scene${showingVideo ? ' is-hidden' : ''}`} aria-hidden={showingVideo} inert={showingVideo}>
           {webgl && !reduced && near ? <GalleryBoundary fallback={fallback}>
-            <Suspense fallback={fallback}>{showingVideo ? <div className="atelier-canvas" /> : <AtelierGallery active={active} onChange={onChange} immersive={immersive} onEnter={onEnter} />}</Suspense>
+            <Suspense fallback={fallback}><AtelierGallery active={active} onChange={onChange} immersive={immersive} onEnter={onEnter} /></Suspense>
           </GalleryBoundary> : fallback}
         </div>
         {showingVideo && current.video && <div className="atelier-selected-video">
@@ -68,23 +68,21 @@ export default function ProjectGallery() {
         </div>}
         {webgl && !reduced && !showingVideo && <p className="atelier-hint">{immersive ? "Arraste para explorar · clique em um projeto" : "Clique no globo para entrar · arraste para girar"}</p>}
       </div>
-      <AnimatePresence mode="wait" initial={false}>
-        {active !== null && <motion.div key={projects[selectedIndex].id} className="atelier-details"
-          initial={{ opacity: 0, x: reduced ? 0 : 20 }} animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: reduced ? 0 : 12 }} transition={{ duration: reduced ? 0 : .3 }}>
+      {active !== null && (
+        <div key={projects[selectedIndex].id} className="atelier-details atelier-details--in">
           <div className="atelier-selection" aria-live="polite" aria-atomic="true">
             <span>{String(selectedIndex + 1).padStart(2, '0')} / {String(projects.length).padStart(2, '0')} — {current.category}</span>
             <h3>{current.title}</h3>
             <p>{current.description}</p>
-            <a href={current.url} target="_blank" rel="noopener noreferrer">{current.video ? 'Ver publicação no Instagram ↗' : 'Explorar projeto ↗'}</a>
+            <a href={current.url} target="_blank" rel="noopener noreferrer">{current.urlLabel ?? (current.video ? 'Ver publicação no Instagram ↗' : 'Explorar projeto ↗')}</a>
           </div>
           <div className="atelier-navigation" role="group" aria-label="Navegar pelos projetos">
             <button type="button" aria-label="Projeto anterior" onClick={() => setActive((selectedIndex - 1 + projects.length) % projects.length)}>←</button>
             <button type="button" aria-label="Próximo projeto" onClick={() => setActive((selectedIndex + 1) % projects.length)}>→</button>
             <button type="button" onClick={() => setActive(null)}>Ver galeria</button>
           </div>
-        </motion.div>}
-      </AnimatePresence>
+        </div>
+      )}
       </div>
       {immersive && <div className="atelier-navigation atelier-return"><button type="button" onClick={returnToGlobe}>Voltar ao globo</button></div>}
       <nav className="atelier-index" aria-label="Selecionar projeto">

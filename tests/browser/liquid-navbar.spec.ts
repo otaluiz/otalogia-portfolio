@@ -74,6 +74,7 @@ test.describe('WebGL water', () => {
       await page.goto('http://127.0.0.1:5173')
       await expect(page.locator('.entry-preloader')).toHaveCount(0)
       const nav = page.locator('.nimbus-nav')
+      await nav.hover()
       await expect(nav).toHaveAttribute('data-gl', 'on')
       await page.emulateMedia({ reducedMotion: 'no-preference' })
       await nav.getByRole('link', { name: 'Projetos', exact: true }).click()

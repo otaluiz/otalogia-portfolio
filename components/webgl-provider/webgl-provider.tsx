@@ -43,8 +43,9 @@ export function useWebglReady({ scene, camera, enabled = true, onReady }: WebglR
         if (!enabled) return
         let active = true
 
-        gl.compileAsync(targetScene, targetCamera).then(() => {
+        const frameId = requestAnimationFrame(() => {
             if (!active) return
+            gl.compile(targetScene, targetCamera)
             requestAnimationFrame(() => {
                 if (!active) return
                 setReady(true)
@@ -54,6 +55,7 @@ export function useWebglReady({ scene, camera, enabled = true, onReady }: WebglR
 
         return () => {
             active = false
+            cancelAnimationFrame(frameId)
         }
     }, [gl, targetScene, targetCamera, enabled])
 

@@ -1,6 +1,6 @@
 import { GrainGradient } from '@paper-design/shaders-react'
 import { memo } from 'react'
-import { useReducedMotion } from 'framer-motion'
+import { useReducedMotion } from '@/hooks/use-reduced-motion'
 
 /** Paper grain sits inside the isolated page, above its fallback and below content. */
 export const BackgroundShader = memo(function BackgroundShader() {

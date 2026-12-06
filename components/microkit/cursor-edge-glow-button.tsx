@@ -49,16 +49,12 @@ export function CursorEdgeGlowButton({
     const leftGlow = leftGlowRef.current;
     if (!container || !button || !lightTrack || !rightGlow || !leftGlow) return;
 
-    let bound = container.getBoundingClientRect().width / 2 + 12;
+    let bound = 100;
     let x = bound;
     let velocity = 0;
     let targetX = bound;
     let inside = false;
     let last = 0;
-
-    const measure = () => {
-      bound = container.getBoundingClientRect().width / 2 + 12;
-    };
 
     const paint = () => {
       lightTrack.style.setProperty("--light-x", x.toFixed(2) + "px");
@@ -82,14 +78,25 @@ export function CursorEdgeGlowButton({
       leftGlow.style.filter = colorTuning;
     };
 
-    measure();
-    paint();
-    const resizeObserver = new ResizeObserver(measure);
-    resizeObserver.observe(container);
-
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-      return () => resizeObserver.disconnect();
+    if (
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      window.matchMedia("(hover: none)").matches
+    ) {
+      return;
     }
+
+    const resizeObserver = new ResizeObserver((entries) => {
+      const width = entries[0]?.contentRect.width;
+      if (width) {
+        bound = width / 2 + 12;
+        if (!inside) {
+          x = bound;
+          targetX = bound;
+        }
+        paint();
+      }
+    });
+    resizeObserver.observe(container);
 
     const frame = (now = performance.now()) => {
       const delta = Math.min((now - last) / 1000, 0.032);
@@ -200,7 +207,7 @@ export function CursorEdgeGlowButton({
       <span
         ref={rightGlowRef}
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 h-[calc(100%+9px)] w-[calc(100%+9px)] rounded-full border-[3px] border-transparent opacity-100 will-change-transform [transform:translate(-50%,-50%)]"
+        className="hidden md:block pointer-events-none absolute left-1/2 top-1/2 h-[calc(100%+9px)] w-[calc(100%+9px)] rounded-full border-[3px] border-transparent opacity-100 will-change-transform [transform:translate(-50%,-50%)]"
       >
         <span className="absolute left-[-3px] top-[-3px] z-20 box-content h-full w-full rounded-full border-[3px] border-transparent blur-[15px] [background:linear-gradient(transparent,transparent)_padding-box,linear-gradient(91.88deg,rgba(255,137,100,.2)_46.45%,#fc5000_98.59%)_border-box]" />
         <span className="absolute left-[-2px] top-[-2px] z-10 box-content h-full w-full rounded-full border-2 border-transparent blur-[2px] [background:linear-gradient(transparent,transparent)_padding-box,linear-gradient(97.68deg,rgba(255,177,153,0)_38.1%,rgba(255,177,153,.2)_82.47%,#ff7950_93.3%)_border-box]" />
@@ -213,7 +220,7 @@ export function CursorEdgeGlowButton({
       <span
         ref={leftGlowRef}
         aria-hidden="true"
-        className="pointer-events-none absolute left-1/2 top-1/2 h-[calc(100%+9px)] w-[calc(100%+9px)] rounded-full border-[3px] border-transparent opacity-0 will-change-transform [transform:translate(-50%,-50%)_scaleX(-1)]"
+        className="hidden md:block pointer-events-none absolute left-1/2 top-1/2 h-[calc(100%+9px)] w-[calc(100%+9px)] rounded-full border-[3px] border-transparent opacity-0 will-change-transform [transform:translate(-50%,-50%)_scaleX(-1)]"
       >
         <span className="absolute left-[-3px] top-[-3px] z-20 box-content h-full w-full rounded-full border-[3px] border-transparent blur-[15px] [background:linear-gradient(transparent,transparent)_padding-box,linear-gradient(91.88deg,rgba(255,137,100,.2)_46.45%,#fc5000_98.59%)_border-box]" />
         <span className="absolute left-[-2px] top-[-2px] z-10 box-content h-full w-full rounded-full border-2 border-transparent blur-[2px] [background:linear-gradient(transparent,transparent)_padding-box,linear-gradient(97.68deg,rgba(255,177,153,0)_38.1%,rgba(255,177,153,.2)_82.47%,#ff7950_93.3%)_border-box]" />
