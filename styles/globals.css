@@ -774,6 +774,12 @@ button.btn-dark:hover {
   padding: clamp(24px, 3.5vw, 48px);
   background: #a94308;
 }
+.about-photo-card > picture {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  pointer-events: none;
+}
 .about-portrait {
   position: absolute;
   inset: 0;
@@ -976,6 +982,7 @@ body { overflow-x: clip; }
 
 /* Photo and captions straddle Atelier's shared canvas while the DOM image stays available. */
 .pixel-portrait { isolation: auto; }
+.pixel-portrait > picture,
 .pixel-portrait .about-portrait { z-index: 0; }
 .pixel-portrait::before { z-index: 2; pointer-events: none; }
 .pixel-portrait > span, .pixel-portrait > p { z-index: 3; }

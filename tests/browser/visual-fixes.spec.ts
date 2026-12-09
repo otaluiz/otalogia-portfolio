@@ -127,6 +127,19 @@ test('project CTA, clean section headings and globe return spacing on desktop an
     await back.click()
     await expect(page.locator('.atelier-selection')).toHaveCount(0)
     await page.locator('.pixel-portrait').scrollIntoViewIfNeeded()
+    const portraitLayout = await page.locator('.about-photo-card').evaluate(el => {
+      const card = el.getBoundingClientRect()
+      const span = el.querySelector('span')!.getBoundingClientRect()
+      const p = el.querySelector('p')!.getBoundingClientRect()
+      return {
+        spanTopRatio: (span.top - card.top) / card.height,
+        spanBottomRatio: (span.bottom - card.top) / card.height,
+        pTopRatio: (p.top - card.top) / card.height,
+      }
+    })
+    expect(portraitLayout.spanTopRatio).toBeLessThan(0.2)
+    expect(portraitLayout.spanBottomRatio).toBeLessThan(0.25)
+    expect(portraitLayout.pTopRatio).toBeGreaterThan(0.65)
     await page.screenshot({ path: test.info().outputPath(`about-${width}.png`) })
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width)
   }
